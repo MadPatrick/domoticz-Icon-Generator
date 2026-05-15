@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Domoticz Icon Generator</title>
+    <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
+    <link rel="icon" href="favicon.ico" type="image/x-icon">
+    <link rel="apple-touch-icon" href="logo.png"/>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="css/reset.css" type="text/css" media="screen">
+    <link rel="stylesheet" href="css/style.css" type="text/css" media="screen">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.7.1/jszip.min.js"></script>
+    <style>
+        /* Icon Generator specific styles */
+        .generator-container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: var(--gradient-card);
+            padding: 40px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-card);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .generator-container h1 {
+            color: #ffffff;
+            text-align: center;
+            margin-top: 10px;
+            margin-bottom: 15px;
+            font-size: 32px;
+            display: block;
+        }
+
+        .project-info {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 20px;
+            font-style: italic;
+        }
+
+        .project-info a {
+            color: var(--primary);
+        }
+
+        .generator-container p {
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+
+        .upload-area {
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+            cursor: pointer;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--text-secondary);
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary);
+            background-color: rgba(0, 212, 170, 0.1);
+        }
+
+        .upload-area.dragover {
+            border-color: var(--primary);
+            background-color: rgba(0, 212, 170, 0.15);
+        }
+
+        .generator-container input[type="file"] {
+            margin: 10px 0;
+            padding: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+            width: 100%;
+            max-width: 250px;
+            background-color: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+        }
+
+        .generator-container input[type="text"] {
+            width: 100%;
+            max-width: 400px;
+            padding: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+            font-family: 'Inter', sans-serif;
+            box-sizing: border-box;
+            background-color: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+        }
+
+        .generator-container input[type="text"]:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 10px rgba(0, 212, 170, 0.3);
+        }
+
+        .input-group {
+            margin: 15px 0;
+        }
+
+        .input-label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #ffffff;
+        }
+
+        .input-help {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 3px;
+        }
+
+        .generator-container button {
+            background: var(--gradient-primary);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            margin: 10px 5px;
+            transition: all 0.3s ease;
+        }
+
+        .generator-container button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 212, 170, 0.4);
+        }
+
+        .generator-container button:disabled {
+            background: rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.3);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .progress {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 5px;
+            display: none;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .progress.show {
+            display: block;
+        }
+
+        .progress-bar {
+            background: var(--gradient-primary);
+            height: 20px;
+            border-radius: 10px;
+            transition: width 0.3s;
+            width: 0%;
+        }
+
+        .progress-text {
+            text-align: center;
+            margin-bottom: 10px;
+            color: var(--text-secondary);
+        }
+
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin: 10px 0 20px 0;
+        }
+
+        .preview-item {
+            text-align: center;
+            padding: 5px 15px 12px 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--text-secondary);
+        }
+
+        .preview-item h4 {
+            margin: 0 0 10px 0;
+            padding-top: 0;
+            color: var(--text-primary);
+        }
+
+        .preview-item img {
+            max-width: 100%;
+            height: auto;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background-color: rgba(0, 0, 0, 0.3);
+            border-radius: 4px;
+        }
+
+        .error {
+            color: #ff6b6b;
+            background-color: rgba(255, 107, 107, 0.1);
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            display: none;
+            border: 1px solid rgba(255, 107, 107, 0.3);
+        }
+
+        .success {
+            color: #51cf66;
+            background-color: rgba(81, 207, 102, 0.1);
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            display: none;
+            border: 1px solid rgba(81, 207, 102, 0.3);
+        }
+
+        .status {
+            color: #ffd43b;
+            background-color: rgba(255, 212, 59, 0.1);
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            display: none;
+            border: 1px solid rgba(255, 212, 59, 0.3);
+        }
+
+        .file-info {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin: 5px 0;
+        }
+
+        .description-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .section-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #ffffff;
+        }
+
+        .generated-files-info {
+            background-color: rgba(0, 212, 170, 0.1);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border: 1px solid rgba(0, 212, 170, 0.3);
+        }
+
+        .generated-files-info h4 {
+            margin: 0 0 10px 0;
+            color: var(--primary);
+        }
+
+        .file-list {
+            font-family: monospace;
+            font-size: 13px;
+            background-color: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-secondary);
+        }
+
+        .selection-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--text-secondary);
+            display: none;
+        }
+
+        .selection-section h3 {
+            color: var(--text-primary);
+            font-size: 20px;
+            margin-bottom: 15px;
+        }
+
+        .selection-section ul {
+            list-style: disc;
+            padding-left: 20px;
+            margin-bottom: 15px;
+        }
+
+        .selection-section li {
+            margin-bottom: 8px;
+        }
+
+        .selection-canvas-container {
+            position: relative;
+            display: inline-block;
+            margin: 10px 0;
+        }
+
+        .selection-canvas {
+            border: 2px solid var(--primary);
+            border-radius: 4px;
+            cursor: crosshair;
+            max-width: 100%;
+            height: auto;
+        }
+
+        .selection-canvas.move-cursor {
+            cursor: move;
+        }
+
+        .selection-canvas.resize-cursor {
+            cursor: nw-resize;
+        }
+
+        .selection-layout {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin: 20px 0;
+        }
+
+        .selection-main {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            flex: 1;
+        }
+
+        .selected-area-preview {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            flex-shrink: 0;
+            margin-left: 20px;
+        }
+
+        .selected-area-preview h4 {
+            margin: 0 0 10px 0;
+            color: #ffffff;
+        }
+
+        .selected-area-preview img {
+            max-width: 150px;
+            max-height: 150px;
+            border: 2px solid var(--primary);
+            border-radius: 4px;
+            background-color: rgba(0, 0, 0, 0.3);
+        }
+
+        .selected-area-preview p {
+            margin: 5px 0 0 0;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .selection-info {
+            margin: 10px 0;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .selection-controls {
+            margin: 15px 0;
+            text-align: center;
+        }
+
+        .selection-controls button {
+            margin: 0 5px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+        }
+
+        .selection-controls button:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .selection-type-controls {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .selection-type-controls label {
+            display: inline;
+            margin: 0;
+            font-weight: normal;
+            color: var(--text-secondary);
+        }
+
+        .selection-type-controls input[type="radio"] {
+            margin-right: 5px;
+        }
+
+        #finalPreview h3 {
+            color: var(--text-primary);
+            font-size: 20px;
+            margin-bottom: 15px;
+        }
+
+        .generator-footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+
+        /* Page layout */
+        .page-content {
+            padding-top: 100px;
+            padding-bottom: 40px;
+        }
+    </style>
+</head>
+<body>
+    <!--==============================header=================================-->
+    <div class="page-content">
+        <div class="main">
+            <div class="generator-container">
+                <h1>Domoticz Icon Generator</h1>
+                <div class="project-info">Generate icon variants for the free open source home automation software • <a href="https://www.domoticz.com" target="_blank">www.domoticz.com</a></div>
+
+                <p>Upload a transparent PNG, JPEG, or WEBP icon to generate Domoticz-compatible icon packages with proper naming and descriptions.</p>
+
+                <div class="upload-area" id="uploadArea">
+                    <p>Click to browse or drag & drop your PNG, JPEG, or WEBP file here</p>
+                    <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,.webp" />
+                    <p class="file-info" id="fileInfo"></p>
+                </div>
+
+                <div class="description-section">
+                    <div class="section-title">Icon Details</div>
+
+                    <div class="input-group">
+                        <label class="input-label" for="iconName">Icon Name *</label>
+                        <input type="text" id="iconName" placeholder="e.g., Kitchen Light" maxlength="50" required>
+                        <div class="input-help">This will be used to generate filenames and display name. Only letters, numbers, and spaces allowed.</div>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label" for="iconDescription">Description (Optional)</label>
+                        <input type="text" id="iconDescription" placeholder="e.g., Kitchen light switch icon" maxlength="200">
+                        <div class="input-help">A brief description for documentation purposes.</div>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label" for="filenamePrefix">Filename Prefix *</label>
+                        <input type="text" id="filenamePrefix" placeholder="e.g., quooker3" maxlength="50" required>
+                        <div class="input-help">Used for generating filenames (e.g., prefix48_On.png). Only letters and numbers allowed.</div>
+                        <div class="file-info" id="prefixPreview" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <div class="error" id="error"></div>
+                <div class="success" id="success"></div>
+                <div class="status" id="status"></div>
+
+                <div class="progress" id="progress">
+                    <div class="progress-text" id="progressText">Processing...</div>
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+
+                <div class="selection-section" id="selectionSection">
+                    <h3>Step 1: Select Area for Icon Generation</h3>
+                    <p><strong>How to use the selection tool:</strong></p>
+                    <ul style="text-align: left; max-width: 600px; margin: 0 auto;">
+                        <li><strong>Selection Shape:</strong> Choose between rectangular or circular selection</li>
+                        <li><strong>Create new selection:</strong> Click and drag on empty area</li>
+                        <li><strong>Move selection:</strong> Click and drag the center crosshair or anywhere inside the selection</li>
+                        <li><strong>Resize selection:</strong> Click and drag the blue handles on the selection edge</li>
+                        <li><strong>Reset:</strong> Use the "Reset to Full Image" button</li>
+                    </ul>
+
+                    <div class="selection-layout">
+                        <div class="selection-main">
+                            <div class="selection-canvas-container">
+                                <canvas id="selectionCanvas"></canvas>
+                            </div>
+
+                            <div class="selection-info" id="selectionInfo">
+                                Selection: Full image (default)
+                            </div>
+
+                            <div class="selection-type-controls">
+                                <strong>Selection Shape:</strong><br>
+                                <div class="radio-group">
+                                    <label>
+                                        <input type="radio" name="selectionType" value="rectangular" id="rectangularSelection" checked>
+                                        Rectangular
+                                    </label>
+                                    <label>
+                                        <input type="radio" name="selectionType" value="circular" id="circularSelection">
+                                        Circular
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="selection-controls">
+                                <button onclick="resetSelection()">Reset to Full Image</button>
+                                <button onclick="applySelection()">Apply Selection</button>
+                            </div>
+                        </div>
+
+                        <div class="selected-area-preview">
+                            <h4>Selected Area</h4>
+                            <img id="selectedAreaPreview" alt="Selected area">
+                            <p>Real-time preview</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="finalPreview" style="display: none;">
+                    <h3>Step 2: Final Preview with Selection Applied</h3>
+                    <div class="preview-grid">
+                        <div class="preview-item">
+                            <h4>48x48 On</h4>
+                            <img id="final48Preview" alt="48x48 scaled image">
+                        </div>
+                        <div class="preview-item">
+                            <h4>48x48 Off</h4>
+                            <img id="finalBw48Preview" alt="48x48 black white image">
+                        </div>
+                        <div class="preview-item">
+                            <h4>16x16</h4>
+                            <img id="final16Preview" alt="16x16 scaled image">
+                        </div>
+                    </div>
+
+                    <div style="text-align: center;">
+                        <button id="processBtn">Download ZIP File</button>
+                    </div>
+                </div>
+
+                <div class="generator-footer">
+                    <p>Copyright <script>document.write(new Date().getFullYear())</script> • Author: GizMoCuz • Generated with MiniMax.io • Version 3.3</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!--==============================footer=================================-->
+    <footer>
+        <div class="main">
+            <div class="aligncenter">
+                <span>Domoticz &copy; 2012-<script>document.write(new Date().getFullYear())</script></span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Navbar background on scroll
+        window.addEventListener('scroll', function() {
+            const menuRow = document.querySelector('.menu-row');
+            if (window.scrollY > 50) {
+                menuRow.style.background = 'rgba(10, 10, 26, 0.95)';
+            } else {
+                menuRow.style.background = 'rgba(10, 10, 26, 0.8)';
+            }
+        });
+
+        // Global variables
+        let uploadedFile = null;
+        let originalImageData = null;
+        let processedImages = {};
+        let imagesProcessed = false;
+        let generatedFileNames = {};
+
+        // Selection variables
+        let selectionCanvas = null;
+        let selectionCtx = null;
+        let isSelecting = false;
+        let selectionStart = { x: 0, y: 0 };
+        let selectionEnd = { x: 0, y: 0 };
+        let currentSelection = { x: 0, y: 0, radius: 0 };
+        let selectionType = 'rectangular';
+        let hasCustomSelection = false;
+        let scaleFactor = 1;
+        let selectionMode = 'none';
+        let dragOffset = { x: 0, y: 0 };
+        let initialSelection = { x: 0, y: 0, radius: 0 };
+        let previewUpdateTimer = null;
+
+        // Utility functions
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        function hideError() {
+            document.getElementById('error').style.display = 'none';
+        }
+
+        function showSuccess(message) {
+            const successDiv = document.getElementById('success');
+            successDiv.textContent = message;
+            successDiv.style.display = 'block';
+            setTimeout(() => { successDiv.style.display = 'none'; }, 5000);
+        }
+
+        function hideSuccess() {
+            document.getElementById('success').style.display = 'none';
+        }
+
+        function showStatus(message) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.style.display = 'block';
+        }
+
+        function hideStatus() {
+            document.getElementById('status').style.display = 'none';
+        }
+
+        function updateProgress(percent, message) {
+            const progressBar = document.getElementById('progressBar');
+            const progressText = document.getElementById('progressText');
+            progressBar.style.width = Math.min(100, Math.max(0, percent)) + '%';
+            if (message) progressText.textContent = message;
+        }
+
+        function showProgress() {
+            document.getElementById('progress').classList.add('show');
+            updateProgress(0, 'Starting processing...');
+        }
+
+        function hideProgress() {
+            document.getElementById('progress').classList.remove('show');
+        }
+
+        function initializeSelectionCanvas() {
+            selectionCanvas = document.getElementById('selectionCanvas');
+            selectionCtx = selectionCanvas.getContext('2d');
+            selectionCtx.imageSmoothingEnabled = true;
+            selectionCtx.imageSmoothingQuality = 'high';
+
+            const maxWidth = 500;
+            const aspectRatio = originalImageData.height / originalImageData.width;
+
+            if (originalImageData.width > maxWidth) {
+                selectionCanvas.width = maxWidth;
+                selectionCanvas.height = maxWidth * aspectRatio;
+                scaleFactor = originalImageData.width / maxWidth;
+            } else {
+                selectionCanvas.width = originalImageData.width;
+                selectionCanvas.height = originalImageData.height;
+                scaleFactor = 1;
+            }
+
+            selectionCtx.drawImage(originalImageData, 0, 0, selectionCanvas.width, selectionCanvas.height);
+
+            const centerX = selectionCanvas.width / 2;
+            const centerY = selectionCanvas.height / 2;
+            const maxRadius = Math.min(selectionCanvas.width, selectionCanvas.height) / 2;
+
+            currentSelection = { x: centerX, y: centerY, radius: maxRadius };
+
+            drawSelection();
+            updateSelectionInfo();
+            generateSelectedAreaPreview();
+
+            selectionCanvas.addEventListener('mousedown', startSelection);
+            selectionCanvas.addEventListener('mousemove', updateSelection);
+            selectionCanvas.addEventListener('mouseup', endSelection);
+            selectionCanvas.addEventListener('mouseleave', () => {
+                selectionCanvas.classList.remove('move-cursor', 'resize-cursor');
+            });
+        }
+
+        function startSelection(e) {
+            const rect = selectionCanvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            const zone = getSelectionZone(mouseX, mouseY);
+
+            isSelecting = true;
+            selectionStart.x = mouseX;
+            selectionStart.y = mouseY;
+
+            switch (zone) {
+                case 'move':
+                    selectionMode = 'moving';
+                    dragOffset.x = mouseX - currentSelection.x;
+                    dragOffset.y = mouseY - currentSelection.y;
+                    break;
+                case 'resize':
+                    selectionMode = 'resizing';
+                    initialSelection = { ...currentSelection };
+                    break;
+                default:
+                    selectionMode = 'creating';
+                    break;
+            }
+        }
+
+        function updateSelection(e) {
+            if (!selectionCanvas || selectionCanvas.width <= 0) return;
+
+            if (!isSelecting) {
+                const rect = selectionCanvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+                const zone = getSelectionZone(mouseX, mouseY);
+                updateCanvasCursor(zone);
+                return;
+            }
+
+            if (previewUpdateTimer) clearTimeout(previewUpdateTimer);
+            previewUpdateTimer = setTimeout(() => { generateSelectedAreaPreview(); }, 500);
+
+            const rect = selectionCanvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            switch (selectionMode) {
+                case 'moving':
+                    let newX = mouseX - dragOffset.x;
+                    let newY = mouseY - dragOffset.y;
+                    newX = Math.max(currentSelection.radius, Math.min(selectionCanvas.width - currentSelection.radius, newX));
+                    newY = Math.max(currentSelection.radius, Math.min(selectionCanvas.height - currentSelection.radius, newY));
+                    currentSelection.x = newX;
+                    currentSelection.y = newY;
+                    break;
+                case 'resizing':
+                    const centerDistance = getDistanceFromPoint(mouseX, mouseY, currentSelection.x, currentSelection.y);
+                    const maxRadius = Math.min(
+                        currentSelection.x, currentSelection.y,
+                        selectionCanvas.width - currentSelection.x,
+                        selectionCanvas.height - currentSelection.y
+                    );
+                    currentSelection.radius = Math.max(10, Math.min(centerDistance, maxRadius));
+                    break;
+                case 'creating':
+                    selectionEnd.x = mouseX;
+                    selectionEnd.y = mouseY;
+                    const centerX = (selectionStart.x + selectionEnd.x) / 2;
+                    const centerY = (selectionStart.y + selectionEnd.y) / 2;
+                    const radius = Math.sqrt(
+                        Math.pow(selectionEnd.x - selectionStart.x, 2) +
+                        Math.pow(selectionEnd.y - selectionStart.y, 2)
+                    ) / 2;
+                    const maxRadiusCreate = Math.min(
+                        centerX, centerY,
+                        selectionCanvas.width - centerX,
+                        selectionCanvas.height - centerY
+                    );
+                    currentSelection = { x: centerX, y: centerY, radius: Math.min(radius, maxRadiusCreate) };
+                    break;
+            }
+
+            redrawCanvasWithSelection();
+            updateSelectionInfo();
+        }
+
+        function endSelection(e) {
+            isSelecting = false;
+            selectionMode = 'none';
+            hasCustomSelection = true;
+
+            if (previewUpdateTimer) {
+                clearTimeout(previewUpdateTimer);
+                previewUpdateTimer = null;
+            }
+
+            generateSelectedAreaPreview();
+
+            const rect = selectionCanvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            const zone = getSelectionZone(mouseX, mouseY);
+            updateCanvasCursor(zone);
+        }
+
+        function drawSelection() {
+            if (!selectionCtx || !selectionCanvas || selectionCanvas.width <= 0) return;
+            if (selectionType === 'circular') drawCircularSelection();
+            else drawRectangularSelection();
+        }
+
+        function drawCircularSelection() {
+            selectionCtx.strokeStyle = '#00d4aa';
+            selectionCtx.lineWidth = 2;
+            selectionCtx.setLineDash([5, 5]);
+            selectionCtx.beginPath();
+            selectionCtx.arc(currentSelection.x, currentSelection.y, currentSelection.radius, 0, 2 * Math.PI);
+            selectionCtx.stroke();
+            selectionCtx.setLineDash([]);
+
+            const centerX = currentSelection.x;
+            const centerY = currentSelection.y;
+            const iconSize = 12;
+
+            selectionCtx.strokeStyle = '#00d4aa';
+            selectionCtx.lineWidth = 2;
+            selectionCtx.beginPath();
+            selectionCtx.moveTo(centerX - iconSize, centerY);
+            selectionCtx.lineTo(centerX + iconSize, centerY);
+            selectionCtx.stroke();
+            selectionCtx.beginPath();
+            selectionCtx.moveTo(centerX, centerY - iconSize);
+            selectionCtx.lineTo(centerX, centerY + iconSize);
+            selectionCtx.stroke();
+
+            selectionCtx.fillStyle = '#00d4aa';
+            selectionCtx.beginPath();
+            selectionCtx.arc(centerX, centerY, 3, 0, 2 * Math.PI);
+            selectionCtx.fill();
+
+            const handleCount = 4;
+            for (let i = 0; i < handleCount; i++) {
+                const angle = (i * Math.PI * 2) / handleCount;
+                const handleX = centerX + Math.cos(angle) * currentSelection.radius;
+                const handleY = centerY + Math.sin(angle) * currentSelection.radius;
+                selectionCtx.beginPath();
+                selectionCtx.arc(handleX, handleY, 4, 0, 2 * Math.PI);
+                selectionCtx.fill();
+            }
+        }
+
+        function drawRectangularSelection() {
+            const left = currentSelection.x - currentSelection.radius;
+            const top = currentSelection.y - currentSelection.radius;
+            const width = currentSelection.radius * 2;
+            const height = currentSelection.radius * 2;
+
+            selectionCtx.strokeStyle = '#00d4aa';
+            selectionCtx.lineWidth = 2;
+            selectionCtx.setLineDash([5, 5]);
+            selectionCtx.strokeRect(left, top, width, height);
+            selectionCtx.setLineDash([]);
+
+            const centerX = currentSelection.x;
+            const centerY = currentSelection.y;
+            const iconSize = 12;
+
+            selectionCtx.strokeStyle = '#00d4aa';
+            selectionCtx.lineWidth = 2;
+            selectionCtx.beginPath();
+            selectionCtx.moveTo(centerX - iconSize, centerY);
+            selectionCtx.lineTo(centerX + iconSize, centerY);
+            selectionCtx.stroke();
+            selectionCtx.beginPath();
+            selectionCtx.moveTo(centerX, centerY - iconSize);
+            selectionCtx.lineTo(centerX, centerY + iconSize);
+            selectionCtx.stroke();
+
+            selectionCtx.fillStyle = '#00d4aa';
+            selectionCtx.beginPath();
+            selectionCtx.arc(centerX, centerY, 3, 0, 2 * Math.PI);
+            selectionCtx.fill();
+
+            const handles = [
+                { x: left, y: top }, { x: left + width, y: top },
+                { x: left, y: top + height }, { x: left + width, y: top + height },
+                { x: left + width / 2, y: top }, { x: left + width / 2, y: top + height },
+                { x: left, y: top + height / 2 }, { x: left + width, y: top + height / 2 }
+            ];
+
+            for (const handle of handles) {
+                selectionCtx.beginPath();
+                selectionCtx.arc(handle.x, handle.y, 4, 0, 2 * Math.PI);
+                selectionCtx.fill();
+            }
+        }
+
+        function getDistanceFromPoint(x1, y1, x2, y2) {
+            return Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+        }
+
+        function getSelectionZone(mouseX, mouseY) {
+            if (selectionType === 'circular') return getCircularSelectionZone(mouseX, mouseY);
+            else return getRectangularSelectionZone(mouseX, mouseY);
+        }
+
+        function getCircularSelectionZone(mouseX, mouseY) {
+            const centerDistance = getDistanceFromPoint(mouseX, mouseY, currentSelection.x, currentSelection.y);
+            const edgeDistance = Math.abs(centerDistance - currentSelection.radius);
+            if (centerDistance <= 20) return 'move';
+            if (edgeDistance <= 8) return 'resize';
+            if (centerDistance < currentSelection.radius) return 'move';
+            return 'create';
+        }
+
+        function getRectangularSelectionZone(mouseX, mouseY) {
+            const left = currentSelection.x - currentSelection.radius;
+            const top = currentSelection.y - currentSelection.radius;
+            const width = currentSelection.radius * 2;
+            const height = currentSelection.radius * 2;
+            const centerDistance = getDistanceFromPoint(mouseX, mouseY, currentSelection.x, currentSelection.y);
+
+            if (centerDistance <= 20) return 'move';
+
+            if (mouseX >= left && mouseX <= left + width && mouseY >= top && mouseY <= top + height) {
+                const edgeThreshold = 8;
+                const nearLeft = Math.abs(mouseX - left) <= edgeThreshold;
+                const nearRight = Math.abs(mouseX - (left + width)) <= edgeThreshold;
+                const nearTop = Math.abs(mouseY - top) <= edgeThreshold;
+                const nearBottom = Math.abs(mouseY - (top + height)) <= edgeThreshold;
+                if (nearLeft || nearRight || nearTop || nearBottom) return 'resize';
+                return 'move';
+            }
+
+            const edgeThreshold = 10;
+            const outsideNearLeft = (mouseX < left) && (Math.abs(mouseX - left) <= edgeThreshold) &&
+                                   (mouseY >= top - edgeThreshold && mouseY <= top + height + edgeThreshold);
+            const outsideNearRight = (mouseX > left + width) && (Math.abs(mouseX - (left + width)) <= edgeThreshold) &&
+                                    (mouseY >= top - edgeThreshold && mouseY <= top + height + edgeThreshold);
+            const outsideNearTop = (mouseY < top) && (Math.abs(mouseY - top) <= edgeThreshold) &&
+                                  (mouseX >= left - edgeThreshold && mouseX <= left + width + edgeThreshold);
+            const outsideNearBottom = (mouseY > top + height) && (Math.abs(mouseY - (top + height)) <= edgeThreshold) &&
+                                     (mouseX >= left - edgeThreshold && mouseX <= left + width + edgeThreshold);
+
+            if (outsideNearLeft || outsideNearRight || outsideNearTop || outsideNearBottom) return 'resize';
+            return 'create';
+        }
+
+        function updateCanvasCursor(zone) {
+            selectionCanvas.classList.remove('move-cursor', 'resize-cursor');
+            switch (zone) {
+                case 'move': selectionCanvas.classList.add('move-cursor'); break;
+                case 'resize': selectionCanvas.classList.add('resize-cursor'); break;
+            }
+        }
+
+        function redrawCanvasWithSelection() {
+            if (!selectionCanvas || selectionCanvas.width <= 0) return;
+            selectionCtx.clearRect(0, 0, selectionCanvas.width, selectionCanvas.height);
+            selectionCtx.drawImage(originalImageData, 0, 0, selectionCanvas.width, selectionCanvas.height);
+            drawSelection();
+        }
+
+        function updateSelectionInfo() {
+            const actualRadius = Math.round(currentSelection.radius * scaleFactor);
+            const actualX = Math.round(currentSelection.x * scaleFactor);
+            const actualY = Math.round(currentSelection.y * scaleFactor);
+
+            if (selectionType === 'circular') {
+                document.getElementById('selectionInfo').textContent =
+                    `Selection: Center (${actualX}, ${actualY}), Radius ${actualRadius}px (Circular)`;
+            } else {
+                const actualWidth = actualRadius * 2;
+                const actualHeight = actualRadius * 2;
+                document.getElementById('selectionInfo').textContent =
+                    `Selection: Center (${actualX}, ${actualY}), Size ${actualWidth}×${actualHeight}px (Rectangular)`;
+            }
+        }
+
+        function generateSelectedAreaPreview() {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            const previewSize = 100;
+            canvas.width = previewSize;
+            canvas.height = previewSize;
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.clearRect(0, 0, previewSize, previewSize);
+
+            const actualX = currentSelection.x * scaleFactor;
+            const actualY = currentSelection.y * scaleFactor;
+            const actualRadius = currentSelection.radius * scaleFactor;
+
+            if (selectionType === 'circular') {
+                ctx.beginPath();
+                ctx.arc(previewSize / 2, previewSize / 2, previewSize / 2 - 2, 0, 2 * Math.PI);
+                ctx.clip();
+                ctx.drawImage(
+                    originalImageData,
+                    actualX - actualRadius, actualY - actualRadius, actualRadius * 2, actualRadius * 2,
+                    0, 0, previewSize, previewSize
+                );
+            } else {
+                ctx.drawImage(
+                    originalImageData,
+                    actualX - actualRadius, actualY - actualRadius, actualRadius * 2, actualRadius * 2,
+                    0, 0, previewSize, previewSize
+                );
+            }
+
+            document.getElementById('selectedAreaPreview').src = canvas.toDataURL('image/png');
+        }
+
+        function sanitizeIconName(name) {
+            return name.toLowerCase().replace(/[^a-z0-9]/g, '').substring(0, 50);
+        }
+
+        function getIconPrefix() { return getFilenamePrefix(); }
+
+        function getFilenamePrefix() {
+            const filenamePrefixInput = document.getElementById('filenamePrefix');
+            const prefix = filenamePrefixInput.value.trim();
+            const sanitized = prefix.toLowerCase().replace(/[^a-z0-9]/g, '');
+            return sanitized || 'icon';
+        }
+
+        function drawScaledImage(ctx, img, targetSize, useBW = false, useSelection = false) {
+            const size = parseInt(targetSize);
+            ctx.canvas.width = size;
+            ctx.canvas.height = size;
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.clearRect(0, 0, size, size);
+
+            let sourceImg = img;
+
+            if (useSelection && hasCustomSelection && currentSelection.radius > 0) {
+                const actualX = currentSelection.x * scaleFactor;
+                const actualY = currentSelection.y * scaleFactor;
+                const actualRadius = currentSelection.radius * scaleFactor;
+
+                let selectionValid = true;
+                if (actualX - actualRadius < 0 || actualY - actualRadius < 0 ||
+                    actualX + actualRadius > img.width || actualY + actualRadius > img.height) {
+                    selectionValid = false;
+                }
+
+                if (selectionValid) {
+                    const sourceCanvas = document.createElement('canvas');
+                    const sourceCtx = sourceCanvas.getContext('2d');
+                    const selectionSize = Math.ceil(actualRadius * 2);
+                    sourceCanvas.width = selectionSize;
+                    sourceCanvas.height = selectionSize;
+                    sourceCtx.imageSmoothingEnabled = true;
+                    sourceCtx.imageSmoothingQuality = 'high';
+
+                    if (selectionType === 'circular') {
+                        sourceCtx.beginPath();
+                        sourceCtx.arc(actualRadius, actualRadius, actualRadius, 0, 2 * Math.PI);
+                        sourceCtx.clip();
+                    }
+
+                    sourceCtx.drawImage(
+                        img,
+                        actualX - actualRadius, actualY - actualRadius, selectionSize, selectionSize,
+                        0, 0, selectionSize, selectionSize
+                    );
+
+                    sourceImg = sourceCanvas;
+                }
+            }
+
+            const scale = Math.min(size / sourceImg.width, size / sourceImg.height);
+            const scaledWidth = sourceImg.width * scale;
+            const scaledHeight = sourceImg.height * scale;
+            const x = (size - scaledWidth) / 2;
+            const y = (size - scaledHeight) / 2;
+
+            if (useBW) {
+                const tempCanvas = document.createElement('canvas');
+                const tempCtx = tempCanvas.getContext('2d');
+                tempCanvas.width = sourceImg.width;
+                tempCanvas.height = sourceImg.height;
+                tempCtx.imageSmoothingEnabled = true;
+                tempCtx.imageSmoothingQuality = 'high';
+                tempCtx.drawImage(sourceImg, 0, 0);
+
+                const imageData = tempCtx.getImageData(0, 0, sourceImg.width, sourceImg.height);
+                const data = imageData.data;
+
+                for (let i = 0; i < data.length; i += 4) {
+                    const gray = Math.round(data[i] * 0.2126 + data[i + 1] * 0.7152 + data[i + 2] * 0.0722);
+                    data[i] = gray;
+                    data[i + 1] = gray;
+                    data[i + 2] = gray;
+                }
+
+                tempCtx.putImageData(imageData, 0, 0);
+                ctx.drawImage(tempCanvas, x, y, scaledWidth, scaledHeight);
+            } else {
+                if (sourceImg.width > size * 4 || sourceImg.height > size * 4) {
+                    const intermediateCanvas = document.createElement('canvas');
+                    const intermediateCtx = intermediateCanvas.getContext('2d');
+                    const intermediateSize = size * 2;
+                    intermediateCanvas.width = intermediateSize;
+                    intermediateCanvas.height = intermediateSize;
+                    intermediateCtx.imageSmoothingEnabled = true;
+                    intermediateCtx.imageSmoothingQuality = 'high';
+
+                    const intermediateScale = Math.min(intermediateSize / sourceImg.width, intermediateSize / sourceImg.height);
+                    const intermediateWidth = sourceImg.width * intermediateScale;
+                    const intermediateHeight = sourceImg.height * intermediateScale;
+                    const intermediateX = (intermediateSize - intermediateWidth) / 2;
+                    const intermediateY = (intermediateSize - intermediateHeight) / 2;
+
+                    intermediateCtx.drawImage(sourceImg, intermediateX, intermediateY, intermediateWidth, intermediateHeight);
+                    ctx.drawImage(intermediateCanvas, x, y, scaledWidth, scaledHeight);
+                } else {
+                    ctx.drawImage(sourceImg, x, y, scaledWidth, scaledHeight);
+                }
+            }
+        }
+
+        function handleFileSelect(file) {
+            if (!file) return;
+
+            hideError();
+            hideSuccess();
+            hideStatus();
+            hideProgress();
+
+            if (!file.type.includes('png') && !file.type.includes('jpeg') && !file.type.includes('jpg') && !file.type.includes('webp')) {
+                showError('Please select a PNG, JPEG, or WEBP file. Current file type: ' + file.type);
+                return;
+            }
+
+            uploadedFile = file;
+            document.getElementById('fileInfo').textContent = `Selected: ${file.name} (${(file.size / 1024).toFixed(2)} KB)`;
+
+            const iconNameInput = document.getElementById('iconName');
+            const filenamePrefixInput = document.getElementById('filenamePrefix');
+            const filenameWithoutExt = file.name.replace(/\.[^/.]+$/, "");
+            const formattedIconName = filenameWithoutExt.charAt(0).toUpperCase() + filenameWithoutExt.slice(1).toLowerCase();
+            iconNameInput.value = formattedIconName;
+
+            const sanitizedPrefix = filenameWithoutExt.toLowerCase().replace(/[^a-z0-9]/g, '');
+            filenamePrefixInput.value = sanitizedPrefix;
+            document.getElementById('iconDescription').value = '';
+
+            const prefixPreview = document.getElementById('prefixPreview');
+            if (filenameWithoutExt !== sanitizedPrefix) {
+                prefixPreview.textContent = `Will be sanitized to: ${sanitizedPrefix}`;
+                prefixPreview.style.display = 'block';
+            } else {
+                prefixPreview.style.display = 'none';
+            }
+
+            iconNameInput.setAttribute('data-original-filename', filenameWithoutExt);
+            iconNameInput.focus();
+            iconNameInput.select();
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    originalImageData = img;
+
+                    if (selectionCanvas && selectionCanvas.width > 0) {
+                        currentSelection = {
+                            x: selectionCanvas.width / 2,
+                            y: selectionCanvas.height / 2,
+                            radius: Math.min(selectionCanvas.width, selectionCanvas.height) / 2
+                        };
+                    } else {
+                        currentSelection = { x: 250, y: 250, radius: 250 };
+                    }
+
+                    scaleFactor = 1;
+                    document.getElementById('selectionSection').style.display = 'block';
+                    initializeSelectionCanvas();
+                    generateSelectedAreaPreview();
+                    document.getElementById('finalPreview').style.display = 'block';
+                    generatePreviews(true);
+
+                    setTimeout(() => { processImagesAndDownload(); }, 500);
+                };
+                img.onerror = () => { showError('Failed to load image. Please try a different PNG, JPEG, or WEBP file.'); };
+                img.src = e.target.result;
+            };
+            reader.onerror = () => { showError('Failed to read file. Please try again.'); };
+            reader.readAsDataURL(file);
+        }
+
+        function generatePreviews(useSelection = false) {
+            if (!originalImageData) return;
+
+            try {
+                const canvas48 = document.createElement('canvas');
+                const canvas48BW = document.createElement('canvas');
+                const canvas16 = document.createElement('canvas');
+
+                drawScaledImage(canvas48.getContext('2d'), originalImageData, 48, false, useSelection);
+                drawScaledImage(canvas48BW.getContext('2d'), originalImageData, 48, true, useSelection);
+                drawScaledImage(canvas16.getContext('2d'), originalImageData, 16, false, useSelection);
+
+                if (useSelection) {
+                    document.getElementById('final48Preview').src = canvas48.toDataURL('image/png');
+                    document.getElementById('finalBw48Preview').src = canvas48BW.toDataURL('image/png');
+                    document.getElementById('final16Preview').src = canvas16.toDataURL('image/png');
+                }
+            } catch (error) {
+                showError('Error generating image previews: ' + error.message);
+            }
+        }
+
+        function processImages(continueToZip = false) {
+            if (!uploadedFile || !originalImageData) {
+                showError('Please upload a PNG, JPEG, or WEBP file first.');
+                return;
+            }
+
+            const iconName = document.getElementById('iconName').value.trim();
+            if (!iconName) { showError('Please enter an icon name.'); return; }
+
+            const filenamePrefix = getFilenamePrefix();
+            if (!filenamePrefix) { showError('Please enter a filename prefix.'); return; }
+
+            hideError();
+            showProgress();
+            hideStatus();
+
+            if (!selectionCanvas || selectionCanvas.width <= 0) {
+                initializeSelectionCanvas();
+                if (!selectionCanvas || selectionCanvas.width <= 0) {
+                    hideProgress();
+                    showError('Failed to initialize canvas. Please try uploading the image again.');
+                    return;
+                }
+            }
+
+            if (hasCustomSelection && currentSelection.radius < 5) {
+                showError('Selection is too small to process effectively. Please create a larger selection.');
+                hideProgress();
+                return;
+            }
+
+            try {
+                updateProgress(20, 'Processing 48x48 ON version...');
+
+                const canvas48 = document.createElement('canvas');
+                const canvas48BW = document.createElement('canvas');
+                const canvas16 = document.createElement('canvas');
+
+                drawScaledImage(canvas48.getContext('2d'), originalImageData, 48, false, true);
+                updateProgress(40, 'Processing 48x48 OFF version...');
+                drawScaledImage(canvas48BW.getContext('2d'), originalImageData, 48, true, true);
+                updateProgress(60, 'Processing 16x16 version...');
+                drawScaledImage(canvas16.getContext('2d'), originalImageData, 16, false, true);
+                updateProgress(80, 'Converting to PNG format...');
+
+                const prefix = getIconPrefix();
+                generatedFileNames = {
+                    on48: `${prefix}48_On.png`,
+                    off48: `${prefix}48_Off.png`,
+                    small16: `${prefix}.png`
+                };
+
+                processedImages = {
+                    [generatedFileNames.on48]: canvas48.toDataURL('image/png'),
+                    [generatedFileNames.off48]: canvas48BW.toDataURL('image/png'),
+                    [generatedFileNames.small16]: canvas16.toDataURL('image/png')
+                };
+
+                document.getElementById('final48Preview').src = processedImages[generatedFileNames.on48];
+                document.getElementById('finalBw48Preview').src = processedImages[generatedFileNames.off48];
+                document.getElementById('final16Preview').src = processedImages[generatedFileNames.small16];
+
+                updateProgress(100, 'Finalizing...');
+
+                setTimeout(() => {
+                    hideProgress();
+                    if (continueToZip) {
+                        showStatus('Generating ZIP file...');
+                        imagesProcessed = true;
+                        generateZipInternal();
+                    } else {
+                        showSuccess('All images processed successfully!');
+                        showStatus('Images are ready. Click "Download ZIP File" to create your Domoticz icon package.');
+                        imagesProcessed = true;
+                    }
+                }, 1000);
+
+            } catch (error) {
+                hideProgress();
+                showError('Error processing images: ' + error.message);
+            }
+        }
+
+        function processImagesAndDownload() {
+            if (!uploadedFile || !originalImageData) return;
+
+            const iconName = document.getElementById('iconName').value.trim();
+            if (!iconName) { showError('Please enter an icon name.'); return; }
+
+            const filenamePrefix = getFilenamePrefix();
+            if (!filenamePrefix) { showError('Please enter a filename prefix.'); return; }
+
+            hideError();
+            showProgress();
+            hideStatus();
+
+            if (!selectionCanvas || selectionCanvas.width <= 0) {
+                initializeSelectionCanvas();
+                if (!selectionCanvas || selectionCanvas.width <= 0) {
+                    hideProgress();
+                    showError('Failed to initialize canvas. Please try uploading the image again.');
+                    return;
+                }
+            }
+
+            try {
+                updateProgress(20, 'Processing 48x48 On version...');
+
+                const canvas48 = document.createElement('canvas');
+                const canvas48BW = document.createElement('canvas');
+                const canvas16 = document.createElement('canvas');
+
+                drawScaledImage(canvas48.getContext('2d'), originalImageData, 48, false, true);
+                updateProgress(40, 'Processing 48x48 Off version...');
+                drawScaledImage(canvas48BW.getContext('2d'), originalImageData, 48, true, true);
+                updateProgress(60, 'Processing 16x16 version...');
+                drawScaledImage(canvas16.getContext('2d'), originalImageData, 16, false, true);
+                updateProgress(80, 'Converting to PNG format...');
+
+                const prefix = getIconPrefix();
+                generatedFileNames = {
+                    on48: `${prefix}48_On.png`,
+                    off48: `${prefix}48_Off.png`,
+                    small16: `${prefix}.png`
+                };
+
+                processedImages = {
+                    [generatedFileNames.on48]: canvas48.toDataURL('image/png'),
+                    [generatedFileNames.off48]: canvas48BW.toDataURL('image/png'),
+                    [generatedFileNames.small16]: canvas16.toDataURL('image/png')
+                };
+
+                document.getElementById('final48Preview').src = processedImages[generatedFileNames.on48];
+                document.getElementById('finalBw48Preview').src = processedImages[generatedFileNames.off48];
+                document.getElementById('final16Preview').src = processedImages[generatedFileNames.small16];
+
+                updateProgress(100, 'Finalizing...');
+                imagesProcessed = true;
+
+                setTimeout(() => {
+                    hideProgress();
+                    showStatus('Click "Download ZIP File" to download your icon package below.');
+                }, 1000);
+
+            } catch (error) {
+                hideProgress();
+                showError('Error processing images: ' + error.message);
+            }
+        }
+
+        function generateZip() {
+            if (!imagesProcessed) { processImages(true); return; }
+            generateZipInternal();
+        }
+
+        function generateZipInternal() {
+            try {
+                showProgress();
+                const zip = new JSZip();
+
+                const currentPrefix = getIconPrefix();
+                const zipFileNames = {
+                    on48: `${currentPrefix}48_On.png`,
+                    off48: `${currentPrefix}48_Off.png`,
+                    small16: `${currentPrefix}.png`
+                };
+
+                for (const [originalFilename, dataURL] of Object.entries(processedImages)) {
+                    let currentFilename;
+                    if (originalFilename.includes('48_On')) currentFilename = zipFileNames.on48;
+                    else if (originalFilename.includes('48_Off')) currentFilename = zipFileNames.off48;
+                    else if (originalFilename.includes('.png')) currentFilename = zipFileNames.small16;
+                    else currentFilename = originalFilename;
+
+                    const base64Data = dataURL.split(',')[1];
+                    zip.file(currentFilename, base64Data, { base64: true });
+                }
+
+                const iconName = document.getElementById('iconName').value.trim();
+                const iconDescription = document.getElementById('iconDescription').value.trim();
+                const prefix = getIconPrefix();
+
+                const iconsTxtContent = `${prefix};${iconName};${iconDescription || iconName}`;
+                zip.file('icons.txt', iconsTxtContent);
+
+                updateProgress(50, 'Creating ZIP file...');
+
+                zip.generateAsync({ type: 'blob' }).then(function(content) {
+                    updateProgress(100, 'ZIP file ready!');
+
+                    const url = URL.createObjectURL(content);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${prefix}_icons.zip`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+
+                    hideProgress();
+                    showSuccess('Domoticz icon package downloaded successfully!');
+                    showStatus('Your icon package for Domoticz has been saved to your downloads folder.');
+                });
+
+            } catch (error) {
+                hideProgress();
+                showError('Error generating ZIP file: ' + error.message);
+            }
+        }
+
+        // Initialize after DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            const fileInput = document.getElementById('fileInput');
+            const uploadArea = document.getElementById('uploadArea');
+            const iconNameInput = document.getElementById('iconName');
+            const iconDescriptionInput = document.getElementById('iconDescription');
+            const filenamePrefixInput = document.getElementById('filenamePrefix');
+
+            iconNameInput.addEventListener('input', () => {
+                if (iconNameInput.value.trim()) hideError();
+            });
+
+            filenamePrefixInput.addEventListener('input', () => {
+                const prefixPreview = document.getElementById('prefixPreview');
+                const rawPrefix = filenamePrefixInput.value.trim();
+                if (rawPrefix) {
+                    const sanitizedPrefix = rawPrefix.toLowerCase().replace(/[^a-z0-9]/g, '');
+                    if (rawPrefix !== sanitizedPrefix) {
+                        prefixPreview.textContent = `Will be sanitized to: ${sanitizedPrefix}`;
+                        prefixPreview.style.display = 'block';
+                    } else {
+                        prefixPreview.style.display = 'none';
+                    }
+                } else {
+                    prefixPreview.style.display = 'none';
+                }
+            });
+
+            uploadArea.addEventListener('click', (e) => {
+                if (e.target !== fileInput) { e.preventDefault(); fileInput.click(); }
+            });
+
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+
+            uploadArea.addEventListener('dragleave', () => { uploadArea.classList.remove('dragover'); });
+
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                    handleFileSelect(e.dataTransfer.files[0]);
+                }
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files.length > 0) {
+                    handleFileSelect(e.target.files[0]);
+                }
+            });
+
+            document.getElementById('processBtn').addEventListener('click', () => { generateZip(); });
+
+            document.querySelectorAll('input[name="selectionType"]').forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    selectionType = e.target.value;
+                    convertSelectionToNewType(selectionType);
+                    redrawCanvasWithSelection();
+                    updateSelectionInfo();
+                    generateSelectedAreaPreview();
+                });
+            });
+        });
+
+        function convertSelectionToNewType(newType) {
+            if (currentSelection.radius === 0) {
+                currentSelection = {
+                    x: selectionCanvas.width / 2,
+                    y: selectionCanvas.height / 2,
+                    radius: Math.min(selectionCanvas.width, selectionCanvas.height) / 4
+                };
+            }
+            imagesProcessed = false;
+        }
+
+        function resetSelection() {
+            if (!selectionCanvas || selectionCanvas.width <= 0) return;
+
+            currentSelection = {
+                x: selectionCanvas.width / 2,
+                y: selectionCanvas.height / 2,
+                radius: Math.min(selectionCanvas.width, selectionCanvas.height) / 2
+            };
+
+            hasCustomSelection = false;
+            selectionMode = 'none';
+            isSelecting = false;
+            selectionCanvas.classList.remove('move-cursor', 'resize-cursor');
+
+            redrawCanvasWithSelection();
+            updateSelectionInfo();
+            generateSelectedAreaPreview();
+            imagesProcessed = false;
+        }
+
+        function applySelection() {
+            if (!hasCustomSelection) {
+                if (selectionCanvas && selectionCanvas.width > 0) {
+                    currentSelection.x = selectionCanvas.width / 2;
+                    currentSelection.y = selectionCanvas.height / 2;
+                    currentSelection.radius = Math.min(selectionCanvas.width, selectionCanvas.height) / 4;
+                    hasCustomSelection = true;
+                }
+            }
+
+            generateSelectedAreaPreview();
+            document.getElementById('finalPreview').style.display = 'block';
+            generatePreviews(true);
+            imagesProcessed = false;
+            showSuccess('Selection applied! Review the final previews below and proceed to Step 2.');
+        }
+    </script>
+</body>
+</html>
